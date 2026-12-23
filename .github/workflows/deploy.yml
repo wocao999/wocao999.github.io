@@ -23,20 +23,23 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Download page
+      - name: Prepare site
         run: |
-          curl -fsSL --retry 3 -o index.html "https://aka.doubaocdn.com/s/J1Gn5YdUwy"
-          touch .nojekyll
-          mkdir -p site
+          mkdir -p zhiyigongheng
+          cp index.html zhiyigongheng/index.html
+          cp .nojekyll zhiyigongheng/.nojekyll
+          mkdir -p site/zhiyigongheng
           cp index.html site/index.html
           cp .nojekyll site/.nojekyll
-          ls -l index.html
+          cp index.html site/zhiyigongheng/index.html
+          cp .nojekyll site/zhiyigongheng/.nojekyll
+          ls -lR site | head -30
       - name: Commit page to main
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add index.html .nojekyll
-          git commit -m "publish prototype page" || echo "nothing to commit"
+          git add index.html .nojekyll zhiyigongheng
+          git commit -m "publish prototype page (root + zhiyigongheng)" || echo "nothing to commit"
           git push
       - name: Setup Pages
         uses: actions/configure-pages@v5
