@@ -9,7 +9,6 @@ permissions:
   contents: read
   pages: write
   id-token: write
-  issues: write
 
 concurrency:
   group: pages
@@ -36,25 +35,9 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          python3 - <<'EOF'
-          import json, os, urllib.request, urllib.error
-          token = os.environ["GH_TOKEN"]
-          repo = "${{ github.repository }}"
-          def call(method, url, data=None):
-              req = urllib.request.Request(url, data=json.dumps(data).encode() if data is not None else None, method=method)
-              req.add_header("Authorization", "Bearer " + token)
-              req.add_header("Accept", "application/vnd.github+json")
-              try:
-                  with urllib.request.urlopen(req) as r:
-                      return r.status, r.read().decode()[:2000]
-              except urllib.error.HTTPError as e:
-                  return e.code, e.read().decode()[:2000]
-          s1, b1 = call("PATCH", "https://api.github.com/repos/" + repo + "/pages", {"build_type": "workflow"})
-          s2, b2 = call("GET", "https://api.github.com/repos/" + repo + "/pages")
-          print("PATCH", s1, b1)
-          print("GET", s2, b2)
-          call("POST", "https://api.github.com/repos/" + repo + "/issues", {"title": "pages patch debug", "body": "PATCH " + str(s1) + ": " + b1 + "\n\nGET " + str(s2) + ": " + b2})
-          EOF
+          curl -s -X PUT -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ github.repository }}/pages" \
+            -d '{"build_type":"workflow"}'
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
