@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
@@ -21,23 +21,27 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - name: Checkout
+        uses: actions/checkout@v4
       - name: Download page
         run: |
+          curl -fsSL --retry 3 -o index.html "https://aka.doubaocdn.com/s/J1Gn5YdUwy"
+          touch .nojekyll
           mkdir -p site
-          curl -fsSL --retry 3 -o site/index.html "https://aka.doubaocdn.com/s/J1Gn5YdUwy"
-          touch site/.nojekyll
-          ls -l site
+          cp index.html site/index.html
+          cp .nojekyll site/.nojekyll
+          ls -l index.html
+      - name: Commit page to main
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html .nojekyll
+          git commit -m "publish prototype page" || echo "nothing to commit"
+          git push
       - name: Setup Pages
         uses: actions/configure-pages@v5
         with:
           enablement: true
-      - name: Force workflow build type
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          curl -s -X PUT -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
-            "https://api.github.com/repos/${{ github.repository }}/pages" \
-            -d '{"build_type":"workflow"}'
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
